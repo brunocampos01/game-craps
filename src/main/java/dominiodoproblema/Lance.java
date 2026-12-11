@@ -1,11 +1,10 @@
-package  dominiodoproblema;
+package dominiodoproblema;
 
 import br.ufsc.inf.leobr.cliente.Jogada;
 
-import java.awt.List;
-
 public class Lance implements Jogada {
-    //global
+    private static final long serialVersionUID = 1L;
+
     protected int dado1 = 0;
     protected int dado2 = 0;
     protected int somaDados = 0;
@@ -16,8 +15,8 @@ public class Lance implements Jogada {
     protected int totalApostasJogador1 = 0;
     protected int totalApostasJogador2 = 0;
     protected int point = 0;
-    protected List apostasJogador1;
-    protected List apostasJogador2;
+    protected String[] apostasJogador1;
+    protected String[] apostasJogador2;
     protected int contaJogada;//sincronismo entre jogadores
     protected int resultadoRodada;
 
@@ -37,7 +36,7 @@ public class Lance implements Jogada {
         return vitoriasJogador1;
     }
 
-    public int informarvitoriasJogador2() {
+    public int informarVitoriasJogador2() {
         return vitoriasJogador2;
     }
 
@@ -61,11 +60,11 @@ public class Lance implements Jogada {
         return point;
     }
 
-    public List informarApostasJogador1() {
+    public String[] informarApostasJogador1() {
         return apostasJogador1;
     }
 
-    public List informarApostasJogador2() {
+    public String[] informarApostasJogador2() {
         return apostasJogador2;
     }
 
@@ -88,8 +87,8 @@ public class Lance implements Jogada {
         int totalApostasJogador1,
         int totalApostasJogador2,
         int point,
-        List apostasJogador1,
-        List apostasJogador2,
+        String[] apostasJogador1,
+        String[] apostasJogador2,
         int contaJogada,
         int resultadoRodada) {
         dado1 = valdado1;

@@ -1,26 +1,21 @@
-package  dominiodoproblema;
+package dominiodoproblema;
 
 import javax.swing.*;
 import javax.swing.border.MatteBorder;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+import java.net.URL;
+import java.util.function.IntSupplier;
 
 public class DisplayMesa extends JFrame {
-    //global
     private static final long serialVersionUID = 1L;
+    private static final String PATH_IMAGENS = "/imagens/";
+
     protected AtorJogador jogo;
-    protected Jogador jogador;
     protected Mesa mesa = new Mesa(this);
     protected DisplayDados displayDados = new DisplayDados(this, mesa);
-    protected Regra regra = new Regra();
-    protected boolean emRede = false;
     protected JPanel jContentPane = null;
     protected Font displayFont = new Font("Monospaced", Font.BOLD, 16);
 
-    private static final String PATH_IMAGENS = "src/main/resources/imagens/";
 
     protected JLabel imagemMesaLabel,
         dado1Label,
@@ -82,14 +77,18 @@ public class DisplayMesa extends JFrame {
 
     public DisplayMesa() throws HeadlessException {
         super();
-        setIconImage(Toolkit.getDefaultToolkit()
-            .getImage(PATH_IMAGENS + "dice_v1.jpg"));
+        setIconImage(carregarImagem("dice_v1.jpg").getImage());
         initialize();
     }
 
-    public DisplayMesa(DisplayDados displayDados) {
-        super();
-        initialize();
+    /** Carrega uma imagem do classpath, funcionando tanto na IDE quanto dentro do jar. */
+    static ImageIcon carregarImagem(String nome) {
+        URL url = DisplayMesa.class.getResource(PATH_IMAGENS + nome);
+        if (url == null) {
+            System.err.println("Imagem nao encontrada: " + PATH_IMAGENS + nome);
+            return new ImageIcon();
+        }
+        return new ImageIcon(url);
     }
 
     private void initialize() {
@@ -97,10 +96,28 @@ public class DisplayMesa extends JFrame {
         this.setContentPane(getJContentPane());
         this.setTitle("Craps");
         jogo = new AtorJogador(this, mesa, displayDados);
-        regra = new Regra();
     }
-    
-    // HIGH cyclomatic complexity
+
+    /**
+     * Cria um botao de aposta: cada clique (mouse ou teclado) desconta uma ficha do saldo,
+     * incrementa o total da aposta e atualiza a lista de apostas do jogador.
+     */
+    private JButton criarBotaoAposta(String nome, String icone, Rectangle bounds, String rotulo,
+                                     IntSupplier totalAtual, Runnable incrementar) {
+        JButton botao = new JButton(nome);
+        botao.setIcon(carregarImagem(icone));
+        botao.setBounds(bounds);
+        botao.setVisible(false);
+        botao.addActionListener(e -> {
+            if (mesa.descontaSaldo()) {
+                int anterior = totalAtual.getAsInt();
+                incrementar.run();
+                mesa.atualizarItemAposta(rotulo, anterior, totalAtual.getAsInt());
+            }
+        });
+        return botao;
+    }
+
     private JPanel getJContentPane() {
         if (jContentPane == null) {
             jMenuBar1 = new JMenuBar();
@@ -115,7 +132,7 @@ public class DisplayMesa extends JFrame {
                 10,
                 10,
                 (Color) new Color(102, 102, 51)));
-            imagemMesaLabel.setIcon(new ImageIcon(PATH_IMAGENS + "craps_display_708x477.png"));
+            imagemMesaLabel.setIcon(carregarImagem("craps_display_708x477.png"));
 
             statusLabel = new JLabel("Status do jogo");
             statusLabel.setForeground(new Color(255, 255, 255));
@@ -205,316 +222,68 @@ public class DisplayMesa extends JFrame {
             //BUTTONS
             //lancarDados
             lancarButton = new JButton("Lancar dados e confirmar apostas");
-            lancarButton.setSelectedIcon(new ImageIcon(PATH_IMAGENS + "dice_v1.jpg"));
-            lancarButton.addActionListener(new ActionListener() {
-
-                public void actionPerformed(ActionEvent e) {
-                    lancarButton.addActionListener(this);
+            lancarButton.setSelectedIcon(carregarImagem("dice_v1.jpg"));
+            lancarButton.addActionListener(e -> {
+                if (!displayDados.diceAreRolling()) {
                     mesa.lancouDados = true;
-                    if (!displayDados.diceAreRolling()) {
-                        displayDados.rollDice();
-                    }
+                    displayDados.rollDice();
                 }
             });
-
             lancarButton.setBounds(740, 396, 408, 58);
             lancarButton.setFont(new Font("Tahoma", Font.BOLD, 16));
-            lancarButton.addMouseListener(new MouseAdapter() {
-
-
-                @Override
-                public void mouseClicked(MouseEvent clickLancar) {
-                }
-            });
+            lancarButton.setEnabled(false);   // habilitado quando for a vez do jogador
 
             //confirmar apostas
             confirmarApostasButton = new JButton("Confirmar Apostas");
             confirmarApostasButton.setBounds(184, 467, 331, 42);
             confirmarApostasButton.setFont(new Font("Tahoma", Font.BOLD, 16));
-            confirmarApostasButton.addActionListener(new ActionListener() {
-
-                public void actionPerformed(ActionEvent e) {
-                    statusLabel.setText("Partida em andamento");
-                    mesa.lancouDados = false;
-                    jogo.enviarJogada(mesa.faceDado1,
-                        mesa.faceDado2,
-                        mesa.somaDasFacesDados,
-                        mesa.vitoriasJogador1,
-                        mesa.vitoriasJogador2,
-                        mesa.derrotasJogador1,
-                        mesa.derrotasJogador2,
-                        mesa.totalApostas,
-                        mesa.totalApostasJogador2,
-                        mesa.point,
-                        apostasJogador1List,
-                        apostasJogador2List,
-                        mesa.contaJogada,
-                        mesa.resultadoRodada);
-                }
+            confirmarApostasButton.setEnabled(false);   // habilitado quando a partida inicia
+            confirmarApostasButton.addActionListener(e -> {
+                statusLabel.setText("Partida em andamento");
+                mesa.lancouDados = false;
+                confirmarApostasButton.setEnabled(false);
+                jogo.enviarJogada();
             });
 
             //APOSTAS
-            quatroButton = new JButton("quatroButton");
-            quatroButton.setIcon(new ImageIcon(PATH_IMAGENS + "four_v1.png"));
-            quatroButton.setBounds(252, 71, 56, 70);
-            quatroButton.setVisible(false);
-            quatroButton.addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent arg0) {
-                    apostasJogador1List.add("(4) : " + mesa.totalApostas4 + " fichas");
-                    if (mesa.totalApostas4 > 1) {
-                        apostasJogador1List.remove("(4) : " + (mesa.totalApostas4 - 1) + " fichas");
-                    }
-                }
-            });
+            quatroButton = criarBotaoAposta("quatroButton", "four_v1.png", new Rectangle(252, 71, 56, 70),
+                Mesa.ROTULO_4, () -> mesa.totalApostas4, () -> ++mesa.totalApostas4);
+            cincoButton = criarBotaoAposta("cincoButton", "five_v1.png", new Rectangle(329, 71, 56, 70),
+                Mesa.ROTULO_5, () -> mesa.totalApostas5, () -> ++mesa.totalApostas5);
+            seisButton = criarBotaoAposta("seisButton", "six_v1.png", new Rectangle(404, 71, 65, 70),
+                Mesa.ROTULO_6, () -> mesa.totalApostas6, () -> ++mesa.totalApostas6);
+            oitoButton = criarBotaoAposta("oitoButton", "eight_v1.png", new Rectangle(495, 71, 55, 70),
+                Mesa.ROTULO_8, () -> mesa.totalApostas8, () -> ++mesa.totalApostas8);
+            noveButton = criarBotaoAposta("noveButton", "nine_v1.png", new Rectangle(562, 71, 67, 70),
+                Mesa.ROTULO_9, () -> mesa.totalApostas9, () -> ++mesa.totalApostas9);
+            dezButton = criarBotaoAposta("dezButton", "ten_v1.png", new Rectangle(640, 71, 65, 70),
+                Mesa.ROTULO_10, () -> mesa.totalApostas10, () -> ++mesa.totalApostas10);
 
-            quatroButton.addActionListener(new ActionListener() {
-                public void actionPerformed(ActionEvent e) {
-                    mesa.descontaSaldo();
-                    ++mesa.totalApostas4;
-                }
-            });
+            //PASS LINE e DONT PASS (disponiveis desde a primeira jogada)
+            passLineButton = criarBotaoAposta("passLineButton", "pass_line_horizontal_v1.png",
+                new Rectangle(176, 396, 453, 42),
+                Mesa.ROTULO_PASS, () -> mesa.totalApostasPass, () -> ++mesa.totalApostasPass);
+            passLineVerticalButton = criarBotaoAposta("passLineVerticalButton", "pass_line_vertical_v1.png",
+                new Rectangle(75, 101, 34, 205),
+                Mesa.ROTULO_PASS, () -> mesa.totalApostasPass, () -> ++mesa.totalApostasPass);
+            dontPassVerticalButton = criarBotaoAposta("dontPassVerticalButton", "dont_pass_bar_vertical.png",
+                new Rectangle(121, 55, 34, 138),
+                Mesa.ROTULO_DONT_PASS, () -> mesa.totalApostasDontPass, () -> ++mesa.totalApostasDontPass);
+            dontPassButton = criarBotaoAposta("dontPassButton", "dont_pass_bar_v1.png",
+                new Rectangle(259, 345, 307, 38),
+                Mesa.ROTULO_DONT_PASS, () -> mesa.totalApostasDontPass, () -> ++mesa.totalApostasDontPass);
+            passLineButton.setVisible(true);
+            passLineVerticalButton.setVisible(true);
+            dontPassVerticalButton.setVisible(true);
+            dontPassButton.setVisible(true);
 
-            cincoButton = new JButton("cincoButton");
-            cincoButton.setIcon(new ImageIcon(PATH_IMAGENS + "five_v1.png"));
-            cincoButton.setBounds(329, 71, 56, 70);
-            cincoButton.setVisible(false);
-            cincoButton.addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent arg0) {
-                    apostasJogador1List.add("(5) : " + mesa.totalApostas5 + " fichas");
-                    if (mesa.totalApostas5 > 1) {
-                        apostasJogador1List.remove("(5) : " + (mesa.totalApostas5 - 1) + " fichas");
-                    }
-                }
-            });
-            cincoButton.addActionListener(new ActionListener() {
-                public void actionPerformed(ActionEvent e) {
-                    mesa.descontaSaldo();
-                    ++mesa.totalApostas5;
-                }
-            });
-
-            seisButton = new JButton("seisButton");
-            seisButton.setIcon(new ImageIcon(PATH_IMAGENS + "six_v1.png"));
-            seisButton.setBounds(404, 71, 65, 70);
-            seisButton.setVisible(false);
-            seisButton.addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent arg0) {
-                    apostasJogador1List.add("(6) : " + mesa.totalApostas6 + " fichas");
-                    if (mesa.totalApostas6 > 1) {
-                        apostasJogador1List.remove("(6) : " + (mesa.totalApostas6 - 1) + " fichas");
-                    }
-                }
-            });
-            seisButton.addActionListener(new ActionListener() {
-                public void actionPerformed(ActionEvent e) {
-                    mesa.descontaSaldo();
-                    ++mesa.totalApostas6;
-                }
-            });
-
-            oitoButton = new JButton("oitoButton");
-            oitoButton.setIcon(new ImageIcon(PATH_IMAGENS + "eight_v1.png"));
-            oitoButton.setBounds(495, 71, 55, 70);
-            oitoButton.setVisible(false);
-            oitoButton.addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent arg0) {
-                    apostasJogador1List.add("(8) : " + mesa.totalApostas8 + " fichas");
-                    if (mesa.totalApostas8 > 1) {
-                        apostasJogador1List.remove("(8) : " + (mesa.totalApostas8 - 1) + " fichas");
-                    }
-                }
-            });
-            oitoButton.addActionListener(new ActionListener() {
-                public void actionPerformed(ActionEvent e) {
-                    mesa.descontaSaldo();
-                    ++mesa.totalApostas8;
-                }
-            });
-
-            noveButton = new JButton("noveButton");
-            noveButton.setIcon(new ImageIcon(PATH_IMAGENS + "nine_v1.png"));
-            noveButton.setBounds(562, 71, 67, 70);
-            noveButton.setVisible(false);
-            noveButton.addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent arg0) {
-                    apostasJogador1List.add("(9) : " + mesa.totalApostas9 + " fichas");
-                    if (mesa.totalApostas9 > 1) {
-                        apostasJogador1List.remove("(9) : " + (mesa.totalApostas9 - 1) + " fichas");
-                    }
-                }
-            });
-            noveButton.addActionListener(new ActionListener() {
-                public void actionPerformed(ActionEvent e) {
-                    mesa.descontaSaldo();
-                    ++mesa.totalApostas9;
-                }
-            });
-
-            dezButton = new JButton("dezButton");
-            dezButton.setIcon(new ImageIcon(PATH_IMAGENS + "ten_v1.png"));
-            dezButton.setBounds(640, 71, 65, 70);
-            dezButton.addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent arg0) {
-                    apostasJogador1List.add("(10) : " + mesa.totalApostas10 + " fichas");
-                    if (mesa.totalApostas10 > 1) {
-                        apostasJogador1List.remove("(10) : " + (mesa.totalApostas10 - 1) + " fichas");
-                    }
-                }
-            });
-            dezButton.addActionListener(new ActionListener() {
-                public void actionPerformed(ActionEvent events) {
-                    mesa.descontaSaldo();
-                    ++mesa.totalApostas10;
-                }
-            });
-
-            //PASS LINE
-            passLineButton = new JButton("passLineButton");
-            passLineButton.setIcon(new ImageIcon(PATH_IMAGENS + "pass_line_horizontal_v1.png"));
-            passLineButton.setBounds(176, 396, 453, 42);
-            passLineButton.addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent arg0) {
-                    apostasJogador1List.add("PASS LINE: " + mesa.totalApostasPass + " fichas");
-                    if (mesa.totalApostasPass > 1) {
-                        apostasJogador1List.remove("PASS LINE: " + (mesa.totalApostasPass - 1) + " fichas");
-                    }
-                }
-            });
-            passLineButton.addActionListener(new ActionListener() {
-                public void actionPerformed(ActionEvent e) {
-                    mesa.descontaSaldo();
-                    ++mesa.totalApostasPass;
-                }
-            });
-
-            //PASS LINE VERTICAL
-            passLineVerticalButton = new JButton("passLineVerticalButton");
-            passLineVerticalButton.setIcon(new ImageIcon(PATH_IMAGENS + "pass_line_vertical_v1.png"));
-            passLineVerticalButton.setBounds(75, 101, 34, 205);
-            passLineVerticalButton.addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent arg0) {
-                    apostasJogador1List.add("PASS LINE: " + mesa.totalApostasPass + " fichas");
-                    if (mesa.totalApostasPass > 1) {
-                        apostasJogador1List.remove("PASS LINE: " + (mesa.totalApostasPass - 1) + " fichas");
-                    }
-                }
-            });
-            passLineVerticalButton.addActionListener(new ActionListener() {
-                public void actionPerformed(ActionEvent e) {
-                    mesa.descontaSaldo();
-                    ++mesa.totalApostasPass;
-                }
-            });
-
-            //DONT PASS VERTICAL
-            dontPassVerticalButton = new JButton("dontPassVerticalButton");
-            dontPassVerticalButton.setIcon(new ImageIcon(PATH_IMAGENS + "dont_pass_bar_vertical.png"));
-            dontPassVerticalButton.setBounds(121, 55, 34, 138);
-            dontPassVerticalButton.addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent arg0) {
-                    apostasJogador1List.add("DONT PASS: " + mesa.totalApostasDontPass + " fichas");
-                    if (mesa.totalApostasDontPass > 1) {
-                        apostasJogador1List.remove("DONT PASS: " + (mesa.totalApostasDontPass - 1) + " fichas");
-                    }
-                }
-            });
-            dontPassVerticalButton.addActionListener(new ActionListener() {
-                public void actionPerformed(ActionEvent e) {
-                    mesa.descontaSaldo();
-                    ++mesa.totalApostasDontPass;
-                }
-            });
-
-            //DONT PASS
-            dontPassButton = new JButton("dontPassButton");
-            dontPassButton.setIcon(new ImageIcon(PATH_IMAGENS + "dont_pass_bar_v1.png"));
-            dontPassButton.setBounds(259, 345, 307, 38);
-            dontPassButton.addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent arg0) {
-                    apostasJogador1List.add("DONT PASS: " + mesa.totalApostasDontPass + " fichas");
-                    if (mesa.totalApostasDontPass > 1) {
-                        apostasJogador1List.remove("DONT PASS: " + (mesa.totalApostasDontPass - 1) + " fichas");
-                    }
-                }
-            });
-            dontPassButton.addActionListener(new ActionListener() {
-                public void actionPerformed(ActionEvent e) {
-                    mesa.descontaSaldo();
-                    ++mesa.totalApostasDontPass;
-                }
-            });
-
-            //COME
-            comeButton = new JButton("comeButton");
-            comeButton.setIcon(new ImageIcon(PATH_IMAGENS + "come_v1.png"));
-            comeButton.setBounds(207, 164, 424, 79);
-            comeButton.setVisible(false);
-            comeButton.addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent clickComeButton) {
-                    apostasJogador1List.add("COME: " + mesa.totalApostasCome + " fichas");
-                    if (mesa.totalApostasCome > 1) {
-                        apostasJogador1List.remove("COME: " + (mesa.totalApostasCome - 1) + " fichas");
-                    }
-                }
-            });
-            comeButton.addActionListener(new ActionListener() {
-                public void actionPerformed(ActionEvent e) {
-                    mesa.descontaSaldo();
-                    ++mesa.totalApostasCome;
-                }
-            });
-
-            //DONT COME
-            dontComeButton = new JButton("dontComeButton");
-            dontComeButton.setIcon(new ImageIcon(PATH_IMAGENS + "dont_come_v1.png"));
-            dontComeButton.setBounds(167, 34, 73, 107);
-            dontComeButton.setVisible(false);
-            dontComeButton.addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent arg0) {
-                    apostasJogador1List.add("DONT COME: " + mesa.totalApostasDontCome + " fichas");
-                    if (mesa.totalApostasDontCome > 1) {
-                        apostasJogador1List.remove("DONT COME: " + (mesa.totalApostasDontCome - 1) + " fichas");
-                    }
-                }
-            });
-            dontComeButton.addActionListener(new ActionListener() {
-                public void actionPerformed(ActionEvent e) {
-                    mesa.descontaSaldo();
-                    ++mesa.totalApostasDontCome;
-                }
-            });
-
-            fieldButton = new JButton("");
-            fieldButton.setIcon(new ImageIcon(PATH_IMAGENS + "field_v1.png"));
-            fieldButton.setBounds(240, 256, 366, 76);
-            fieldButton.setVisible(false);
-            fieldButton.addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent arg0) {
-                    apostasJogador1List.add("FIELD: " + mesa.totalApostasField + " fichas");
-                    if (mesa.totalApostasField > 1) {
-                        apostasJogador1List.remove("FIELD: " + (mesa.totalApostasField - 1) + " fichas");
-                    }
-                }
-            });
-            fieldButton.addActionListener(new ActionListener() {
-                public void actionPerformed(ActionEvent e) {
-                    mesa.descontaSaldo();
-                    ++mesa.totalApostasField;
-                }
-            });
+            //COME, DONT COME e FIELD
+            comeButton = criarBotaoAposta("comeButton", "come_v1.png", new Rectangle(207, 164, 424, 79),
+                Mesa.ROTULO_COME, () -> mesa.totalApostasCome, () -> ++mesa.totalApostasCome);
+            dontComeButton = criarBotaoAposta("dontComeButton", "dont_come_v1.png", new Rectangle(167, 34, 73, 107),
+                Mesa.ROTULO_DONT_COME, () -> mesa.totalApostasDontCome, () -> ++mesa.totalApostasDontCome);
+            fieldButton = criarBotaoAposta("", "field_v1.png", new Rectangle(240, 256, 366, 76),
+                Mesa.ROTULO_FIELD, () -> mesa.totalApostasField, () -> ++mesa.totalApostasField);
             //TextField
             vitoriasJogador1TextField = new JTextField("  0");
             vitoriasJogador1TextField.setBounds(12, 555, 67, 33);
@@ -553,11 +322,11 @@ public class DisplayMesa extends JFrame {
             saldotextField.setEditable(false);
 
             //totalDaAposta
-            totalApostasJogador1TextField = new JTextField("" + mesa.totalApostas);
+            totalApostasJogador1TextField = new JTextField(mesa.toStringTotalApostas());
             totalApostasJogador1TextField.setBounds(499, 701, 97, 22);
             totalApostasJogador1TextField.setEditable(false);
 
-            totalApostasJogador2TextField = new JTextField("" + mesa.totalApostasJogador2);
+            totalApostasJogador2TextField = new JTextField(" " + mesa.totalApostasJogador2 + " ficha(s)");
             totalApostasJogador2TextField.setBounds(710, 701, 99, 22);
             totalApostasJogador2TextField.setEditable(false);
 
@@ -577,7 +346,7 @@ public class DisplayMesa extends JFrame {
             jContentPane = new JPanel();
             jContentPane.setLayout(null);
 
-            //Adicinar os componestes na janela
+            //Adicionar os componentes na janela
             jContentPane.add(displayDados, null);
             jContentPane.add(imagemMesaLabel, null);
             jContentPane.add(dado1Label, null);
@@ -595,8 +364,11 @@ public class DisplayMesa extends JFrame {
             jContentPane.add(statusLabel, null);
             jContentPane.add(statusVitoriaLabel, null);
             jContentPane.add(jogador1Label);
+            jContentPane.add(jogador2Label);
             jContentPane.add(vitoriasJogador1TextField, null);
             jContentPane.add(derrotasJogador1TextField, null);
+            jContentPane.add(vitoriasJogador2TextField, null);
+            jContentPane.add(derrotasJogador2TextField, null);
             jContentPane.add(pointText, null);
             jContentPane.add(saldotextField, null);
             jContentPane.add(dado1TextField, null);
@@ -625,7 +397,7 @@ public class DisplayMesa extends JFrame {
             jContentPane.add(fieldButton, null);
 
             imagemFundoTelaLabel = new JLabel("");
-            imagemFundoTelaLabel.setIcon(new ImageIcon(PATH_IMAGENS + "fundo_verde.png"));
+            imagemFundoTelaLabel.setIcon(carregarImagem("fundo_verde.png"));
             imagemFundoTelaLabel.setBounds(0, -318, 1197, 1360);
             jContentPane.add(imagemFundoTelaLabel);
 
@@ -653,11 +425,7 @@ public class DisplayMesa extends JFrame {
         if (jMenuItem1 == null) {
             jMenuItem1 = new JMenuItem();
             jMenuItem1.setText("iniciar nova Rodada");
-            jMenuItem1.addActionListener(new ActionListener() {
-                public void actionPerformed(ActionEvent e) {
-                    iniciarPartida();
-                }
-            });
+            jMenuItem1.addActionListener(e -> iniciarPartida());
         }
         return jMenuItem1;
     }
@@ -666,11 +434,7 @@ public class DisplayMesa extends JFrame {
         if (jMenuItem2 == null) {
             jMenuItem2 = new JMenuItem();
             jMenuItem2.setText("conectar");
-            jMenuItem2.addActionListener(new ActionListener() {
-                public void actionPerformed(ActionEvent e) {
-                    conectar();
-                }
-            });
+            jMenuItem2.addActionListener(e -> conectar());
         }
         return jMenuItem2;
     }
@@ -679,11 +443,7 @@ public class DisplayMesa extends JFrame {
         if (jMenuItem3 == null) {
             jMenuItem3 = new JMenuItem();
             jMenuItem3.setText("desconectar");
-            jMenuItem3.addActionListener(new ActionListener() {
-                public void actionPerformed(ActionEvent e) {
-                    desconectar();
-                }
-            });
+            jMenuItem3.addActionListener(e -> desconectar());
         }
         return jMenuItem3;
     }
@@ -695,32 +455,16 @@ public class DisplayMesa extends JFrame {
         mesa.faceDado1 = dado1;
         mesa.faceDado2 = dado2;
         mesa.somaDasFacesDados = totalSomaDados;
-        System.out.print("mesa.point= " + mesa.point);
-        System.out.print("          mesa.faceDado1= " + mesa.faceDado1);
-        System.out.println("        mesa.faceDado2= " + mesa.faceDado2);
 
-        //utilizado para transformar valor int, do proprio method, em String
         dado1TextField.setText(mesa.toStringDado1());
         dado2TextField.setText(mesa.toStringDado2());
         somaDasFacesTextField.setText(mesa.toStringSomaDasFacesDados());
         pointText.setText("" + point);
         ++mesa.contaClick;
 
-        jogo.enviarJogada(mesa.faceDado1,
-            mesa.faceDado2,
-            mesa.somaDasFacesDados,
-            mesa.vitoriasJogador1,
-            mesa.vitoriasJogador2,
-            mesa.derrotasJogador1,
-            mesa.derrotasJogador2,
-            mesa.totalApostas,
-            mesa.totalApostasJogador2,
-            mesa.point,
-            apostasJogador1List,
-            apostasJogador2List,
-            mesa.contaJogada,
-            mesa.resultadoRodada);
+        jogo.enviarJogada();
     }
+
 
     public void conectar() {
         jContentPane.setVisible(true);
@@ -740,15 +484,11 @@ public class DisplayMesa extends JFrame {
     }
 
     public String obterIdJogador() {
-        String idJogador = ("jogador");
-        idJogador = JOptionPane.showInputDialog(this, ("Insira o nome do jogador"));
-        return idJogador;
+        return JOptionPane.showInputDialog(this, "Insira o nome do jogador");
     }
 
     public String obterIdServidor() {
-        String idServidor = ("localhost");
-        idServidor = JOptionPane.showInputDialog(this, ("Insira o endereço do servidor"), idServidor);
-        return idServidor;
+        return JOptionPane.showInputDialog(this, "Insira o endereço do servidor", "localhost");
     }
 
     public void notificarResultado(int codigo) {
@@ -787,7 +527,7 @@ public class DisplayMesa extends JFrame {
                 JOptionPane.showMessageDialog(this, "\nRODADA:\n\nVc venceu a RODADA \nSoma dos dados = " + mesa.somaDasFacesDados);
                 break;
             case 11:
-                JOptionPane.showMessageDialog(this, "\nRODADA:\n\nVc perdeu a RODADA \nDeu CRAPS :( Soma dos dados = " + mesa.somaDasFacesDados);
+                JOptionPane.showMessageDialog(this, "\nRODADA:\n\nVc perdeu a RODADA :(\nSoma dos dados = " + mesa.somaDasFacesDados);
                 break;
             case 12:
                 JOptionPane.showMessageDialog(this, "\nRODADA:\n\nAguarde seu adversário apostar \n:|");
@@ -796,13 +536,12 @@ public class DisplayMesa extends JFrame {
                 JOptionPane.showMessageDialog(this, "\nRODADA:\n\nSaldo infucifiente. \n:p");
                 break;
             case 14:
-                JOptionPane.showMessageDialog(this, "\nRODADA:\n\nVc venceu por ter tirado o mesmo valor do lance anterior (" + mesa.somaDasFacesDados + ")");
+                JOptionPane.showMessageDialog(this, "\nRODADA:\n\nVc venceu por ter tirado o POINT (" + mesa.somaDasFacesDados + ")");
                 break;
             case 15:
                 JOptionPane.showMessageDialog(this, "" + jogo.idUsuario + ", sua vez de apostar e lancar dados.\n\n              BOA SORTE !");
                 break;
         }
-        ;
     }
 
     public void atualizacaoStatusPartida(int codigo) {
@@ -825,7 +564,7 @@ public class DisplayMesa extends JFrame {
                 statusVitoriaLabel.setText("");
                 break;
             case 4:
-                statusVitoriaLabel.setText("Vc Ganha a RODADA se, tirar o mesmo valor nos dados 2X seguidas");
+                statusVitoriaLabel.setText("Vc ganha a RODADA se tirar o POINT antes de um 7");
                 break;
             case 6:
                 statusVitoriaLabel.setText("Aguarde seu adversário jogar.");

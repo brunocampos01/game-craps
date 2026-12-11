@@ -10,7 +10,7 @@
 04/07/2017
 
 ## Descrição do projeto
-Desenvolvimento de um programa que permite disputar apostas no jogo de cassino chamado CRAPS entre dois usuários.UFSC - INE5608
+Desenvolvimento de um programa que permite disputar apostas no jogo de cassino chamado CRAPS entre dois usuários. UFSC - INE5608
 
 ## Autor
 Bruno Aurélio Rozza de Moura Campos
@@ -26,47 +26,53 @@ Bruno Aurélio Rozza de Moura Campos
 **1. Requisitos do sistema**
 
 Para executar o jogo é necessário:
- - Java Runtime Environment (JRE) instalado na máquina, na versão 8 ou superior.
- - Conexão com a internet para jogar com outros usuários em rede ou executar o aplicação.
- - 2 arquivos necessariois: NetGamesFileOffline.jar + servidor.jar do NetGames.
+ - Java (JDK para compilar, JRE para executar) na versão 8 ou superior.
+ - Maven 3, para gerar o jar.
+ - Conexão com a internet (ou um servidor local) para jogar com outros usuários em rede.
+ - Os arquivos do NetGames, que não estão no repositório: `ngnrtFramework.jar`, `NetGamesFileOffline.jar` e `servidor.jar`.
 
 
 **2. Instalação e execução**
 
  - Não é necessário instalar o jogo para que ele seja executado.
- - É possível gerar o arquivo jar, executando o comando neste repositório: `mvn clean install`
- - Para executar o jogo há duas possibilidades:
+ - Copie o `ngnrtFramework.jar` para `src/main/resources/servidorNetGames/` (ou informe outro caminho com `-Dnetgames.jar=<caminho>`).
+ - Gere o jar e rode os testes com: `mvn clean package`
+ - Para jogar em rede local, inicie o servidor no diretório `servidorNetGames` com `java -jar servidor.jar` (veja `src/main/resources/README.md`).
+ - Execute o jogo, colocando o framework no classpath:
 
-1. Diretamente no arquivo "game_CRAPS.jar" (que consta na pasta Executavel) considerando as restrições:
-	Se  "Java platform SE binary" estiver definido como programa padrão para abrir arquivo: Dar duplo clique em "game-craps.jar";
-	Caso contrário: Clicar com o botão direito do mouse no arquivo "game_CRAPS.jar" e clicar em "Abrir com..." para procurar o JRE 8 em seu computador.<br/>
-OBS: veja como esta o PATH que indica o arquivo ngnrtFramework.jar no pom.xml
+```bash
+# Linux/macOS (no Windows, troque ":" por ";")
+java -cp target/game-craps-1.0.jar:src/main/resources/servidorNetGames/ngnrtFramework.jar:<caminho>/log4j-1.2.17.jar dominiodoproblema.CrapsTest
+```
 
-2. Através da linha de comando:
-	No diretório onde consta o arquivo "game_CRAPS.jar" executar o comando (`java -jar servidor.jar`)
+Para iniciar uma partida faça o seguinte:
 
--Para iniciar uma partida faca o seguinte:
-
- - No menu no canto superior esquerdo escolha a opção Conectar.
+ - No menu no canto superior esquerdo escolha a opção `conectar`.
  - Defina o nome do jogador.
- - Defina o nome do servidor
+ - Defina o endereço do servidor.
+ - Quando os 2 jogadores estiverem conectados, um deles escolhe `iniciar nova Rodada`.
 
 **3. Versão atual e seus aspectos**
 - O jogo encontra-se na sua primeira versão com uma interface simples e funcional.
 - Número de jogadores suportado: 2.
-- Ambos jogadores devem se conectar ao servidor "venus.inf.ufsc.br" ou "localhost".
-- Um dos jogadores deve iniciar a partida, e este mesmo iniciará jogando.
-- São habilitados as apostas "PASS LINE"  e "DONT PASS LINE" na primeira rodada.
-- A mesa é composta pela mesa de aposta, painel de lancamento de dados e a lista de apostas de cada jogador.
-- Em cada jogada, o jogador realiza as apostas, podendo alterar a possibilidade de apostas se der uma jogada POINT.
-- Uma partida é composta por uma rodada, que pode encerrar se sair 7 ou 11 ou POINT.
-- O jogador sempre vencera a rodada se o valor dos dados der POINT e sempre perdera se der 7 ou 11 apos a primeira rodada.
+- Ambos jogadores devem se conectar ao mesmo servidor (por exemplo "venus.inf.ufsc.br" ou "localhost").
+- O jogador que inicia a partida faz as primeiras apostas e passa a vez com `Confirmar Apostas`.
+- Na primeira jogada (come-out) estão habilitadas as apostas "PASS LINE" e "DONT PASS".
+- A mesa é composta pela mesa de aposta, painel de lançamento de dados e a lista de apostas de cada jogador.
+- Regras da rodada (linha PASS):
+  - Come-out: 7 ou 11 vence; 2, 3 ou 12 (craps) perde; qualquer outro valor vira o POINT.
+  - Com POINT: tirar o POINT vence; tirar 7 perde; qualquer outro valor continua a rodada.
+- Pagamentos: PASS LINE paga quando a rodada é vencida e DONT PASS quando é perdida.
+  Números (4, 5, 6, 8, 9, 10) pagam quando a soma é o número apostado. COME (7 ou 11) e
+  DONT COME (2 ou 3) são simplificados, valendo para um único lance. FIELD paga o dobro no 2,
+  o triplo no 12 e devolve a aposta em 3, 4, 9, 10 e 11.
 
 **4. Restrições**
-- a conexão distribuída
+- Depende do framework NetGames (UFSC) para a conexão distribuída.
+- Os testes automatizados cobrem apenas as regras (`Regra`); a interface é testada manualmente.
 
 **5. Melhorias para próximas versões**
-- Melhorar a interface gráfica: Adicionar mensagens facilitando o entendimento das possíveis jogadas que o usuário pode fazer e tambem transferir a imagem dos dados para o adversario.
+- Melhorar a interface gráfica: adicionar mensagens facilitando o entendimento das possíveis jogadas que o usuário pode fazer e também transferir a imagem dos dados para o adversário.
 - Melhorar as imagens das apostas, para que cada click seja inserido uma ficha a mais na aposta.
 
 ---

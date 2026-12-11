@@ -9,16 +9,24 @@
     <version>1.0</version>
     <name>game-craps</name>
 
-    <build>
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.compiler.source>1.8</maven.compiler.source>
+        <maven.compiler.target>1.8</maven.compiler.target>
+        <!-- O framework NetGames nao esta no Maven Central: coloque o jar neste caminho -->
+        <netgames.jar>${project.basedir}/src/main/resources/servidorNetGames/ngnrtFramework.jar</netgames.jar>
+    </properties>
 
+    <build>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
+                <version>3.3.0</version>
                 <configuration>
                     <archive>
                         <manifest>
-                            <mainClass>/home/campos/projetos/game-craps/src/main/java/dominioDoProblema/CrapsTest.java</mainClass>
+                            <mainClass>dominiodoproblema.CrapsTest</mainClass>
                         </manifest>
                     </archive>
                 </configuration>
@@ -26,12 +34,12 @@
         </plugins>
 
         <resources>
+            <!-- Sem filtering: imagens, PDFs e arquivos .vpp sao binarios e seriam corrompidos -->
             <resource>
                 <directory>src/main/resources</directory>
-                <filtering>true</filtering>
+                <filtering>false</filtering>
             </resource>
         </resources>
-
     </build>
 
     <dependencies>
@@ -53,9 +61,15 @@
             <artifactId>netgames</artifactId>
             <scope>system</scope>
             <version>1.0</version>
-            <systemPath>/home/campos/projetos/game-craps/src/main/resources/servidorNetGames/ngnrtFramework.jar</systemPath>
+            <systemPath>${netgames.jar}</systemPath>
         </dependency>
 
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <version>4.13.2</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
 </project>

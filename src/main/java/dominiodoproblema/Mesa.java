@@ -1,22 +1,17 @@
-package  dominiodoproblema;
+package dominiodoproblema;
 
-import java.awt.List;
 import javax.swing.JOptionPane;
 
 public class Mesa {
-    //global
     protected Jogador jogador1;
     protected Jogador jogador2;
     private DisplayMesa display;
-    protected AtorJogador jogo;
     protected boolean partidaEmAndamento;
     protected boolean conectado;
-    boolean lancouDados = false; //esta variavel define se vou verificar dados ao enviar jogada ou ao receber jogada
-    protected int total = 0;
+    boolean lancouDados = false; //true somente quando o jogador local acabou de lancar os dados
     protected int totalApostas = 0;
     protected int totalApostasJogador2 = 0;
     protected int saldo = 100;
-    protected int armazenaSomaDados = 0;
     protected int contaClick = 0;
     protected int contaJogada = 1;
     protected int totalApostas4 = 0;
@@ -30,10 +25,8 @@ public class Mesa {
     protected int totalApostasPass = 0;
     protected int totalApostasDontPass = 0;
     protected int totalApostasField = 0;
-    protected List apostasJogador1;
-    protected List apostasJogador2;
-    protected int totalApostasJogador1;
-    protected int resultadoRodada = 0; //lost, win or continue
+    protected String[] apostasAdversario = new String[0];
+    protected int resultadoRodada = Regra.CONTINUA;
     protected int somaDasFacesDados = 0;
     protected int faceDado1 = 0;
     protected int faceDado2 = 0;
@@ -43,38 +36,37 @@ public class Mesa {
     protected int vitoriasJogador2 = 0;
     protected int derrotasJogador2 = 0;
 
+    static final String ROTULO_4 = "(4) : ";
+    static final String ROTULO_5 = "(5) : ";
+    static final String ROTULO_6 = "(6) : ";
+    static final String ROTULO_8 = "(8) : ";
+    static final String ROTULO_9 = "(9) : ";
+    static final String ROTULO_10 = "(10) : ";
+    static final String ROTULO_COME = "COME: ";
+    static final String ROTULO_DONT_COME = "DONT COME: ";
+    static final String ROTULO_FIELD = "FIELD: ";
+    static final String ROTULO_PASS = "PASS LINE: ";
+    static final String ROTULO_DONT_PASS = "DONT PASS: ";
+
     public Mesa(DisplayMesa displ) {
-        super();
         display = displ;
     }
 
-    public Lance informarJogada(int dado1,
-                                                  int dado2,
-                                                  int somaDados,
-                                                  int vitoriasJogador1,
-                                                  int vitoriasJogador2,
-                                                  int derrotasJogador1,
-                                                  int derrotasJogador2,
-                                                  int totalApostasJogador1,
-                                                  int totalApostasJogador2,
-                                                  int point,
-                                                  List informarApostasJogador1,
-                                                  List informarApostasJogador2,
-                                                  int contaJogada,
-                                                  int resultadoRodada) {
+    /** Monta o lance com o estado atual da mesa para enviar ao adversario. */
+    public Lance informarJogada(String[] apostasJogador1, String[] apostasJogador2) {
         Lance lance = new Lance();
-        lance.assumir(dado1,
-            dado2,
-            somaDados,
+        lance.assumir(faceDado1,
+            faceDado2,
+            somaDasFacesDados,
             vitoriasJogador1,
             vitoriasJogador2,
             derrotasJogador1,
             derrotasJogador2,
-            totalApostasJogador1,
+            totalApostas,
             totalApostasJogador2,
             point,
-            informarApostasJogador1,
-            informarApostasJogador2,
+            apostasJogador1,
+            apostasJogador2,
             contaJogada,
             resultadoRodada);
         return lance;
@@ -107,84 +99,88 @@ public class Mesa {
 
     public void habilitar(Integer posicao) {
         partidaEmAndamento = true;
-        if (posicao == 1) {
+        if (posicao != null && posicao == 1) {
             jogador1.habilitar();
             jogador2.desabilitar();
+            // quem inicia a partida faz as primeiras apostas e passa a vez
+            display.confirmarApostasButton.setEnabled(true);
         } else {
             jogador2.habilitar();
             jogador1.desabilitar();
+            display.confirmarApostasButton.setEnabled(false);
         }
     }
 
-    public void receberJogada(int informarDado1,
-                              int informarDado2,
-                              int informarSomaDados,
-                              int informarTotalApostasJogador1,
-                              int informarTotalApostasJogador2,
-                              int informarPoint,
-                              List informarApostasJogador1,
-                              List informarApostasJogador2,
-                              int contaJogada,
-                              int resultadoRodada) {
+    /** Atualiza a mesa com o lance enviado pelo adversario. */
+    public void receberJogada(Lance jogada) {
+        lancouDados = false;
+        faceDado1 = jogada.informarDado1();
+        faceDado2 = jogada.informarDado2();
+        somaDasFacesDados = jogada.informarSomaDados();
+        totalApostasJogador2 = jogada.informarTotalApostasJogador1();
+        vitoriasJogador2 = jogada.informarVitoriasJogador1();
+        derrotasJogador2 = jogada.informarDerrotasJogador1();
+        point = jogada.informarPoint();
+        contaJogada = jogada.contaJogada();
+        resultadoRodada = jogada.resultadoRodada();
+        String[] apostas = jogada.informarApostasJogador1();
+        apostasAdversario = apostas == null ? new String[0] : apostas;
 
-        faceDado1 = informarDado1;
-        faceDado2 = informarDado2;
-        somaDasFacesDados = informarSomaDados;
-        totalApostasJogador1 = informarTotalApostasJogador1;
-        totalApostasJogador2 = informarTotalApostasJogador2;
-        point = informarPoint;
-        apostasJogador1 = informarApostasJogador1;
-        apostasJogador2 = informarApostasJogador2;
-        contaJogada = contaJogada;
-        resultadoRodada = resultadoRodada;
-
-        //Atualização da interface
-        display.totalApostasJogador2TextField.setText("" + totalApostasJogador1);
-        display.dado1TextField.setText("" + informarDado1);
-        display.dado2TextField.setText("" + informarDado1);
+        //Atualizacao da interface
+        display.totalApostasJogador2TextField.setText(" " + totalApostasJogador2 + " ficha(s)");
+        display.dado1TextField.setText("" + faceDado1);
+        display.dado2TextField.setText("" + faceDado2);
         display.somaDasFacesTextField.setText("" + somaDasFacesDados);
-        display.vitoriasJogador1TextField.setText("" + vitoriasJogador1);
-        display.derrotasJogador1TextField.setText("" + derrotasJogador1);
+        display.vitoriasJogador2TextField.setText("  " + vitoriasJogador2);
+        display.derrotasJogador2TextField.setText("  " + derrotasJogador2);
     }
 
     public void atualizarApostasDoAdversario() {
         display.apostasJogador2List.removeAll();
-        //adiciona todas as apostas do jogador adversario no display atual
-        for (int i = 0; i <= (display.apostasJogador1List.countItems() + 10); i++) {
-            display.apostasJogador2List.add(apostasJogador1.getItem(i));
+        for (String aposta : apostasAdversario) {
+            display.apostasJogador2List.add(aposta);
+        }
+    }
+
+    static String textoAposta(String rotulo, int fichas) {
+        return rotulo + fichas + " fichas";
+    }
+
+    /** Troca o item da aposta na lista do jogador (ex.: "(4) : 1 fichas" por "(4) : 2 fichas"). */
+    public void atualizarItemAposta(String rotulo, int totalAnterior, int totalAtual) {
+        removerItemAposta(rotulo, totalAnterior);
+        display.apostasJogador1List.add(textoAposta(rotulo, totalAtual));
+    }
+
+    private void removerItemAposta(String rotulo, int fichas) {
+        if (fichas <= 0) {
+            return;
+        }
+        String texto = textoAposta(rotulo, fichas);
+        for (String item : display.apostasJogador1List.getItems()) {
+            if (item.equals(texto)) {
+                display.apostasJogador1List.remove(texto);
+                return;
+            }
         }
     }
 
     //limpa todas as apostas menos PASS LINE e DONT PASS LINE
     //tem que executar toda vez que for verificado uma aposta
     public void zerarApostasNaoFixas() {
-        if (totalApostas4 > 0) {
-            display.apostasJogador1List.remove("(4) : " + (totalApostas4) + " fichas");
-        }
-        if (totalApostas5 > 0) {
-            display.apostasJogador1List.remove("(5) : " + (totalApostas5) + " fichas");
-        }
-        if (totalApostas6 > 0) {
-            display.apostasJogador1List.remove("(6) : " + (totalApostas6) + " fichas");
-        }
-        if (totalApostas8 > 0) {
-            display.apostasJogador1List.remove("(8) : " + (totalApostas8) + " fichas");
-        }
-        if (totalApostas9 > 0) {
-            display.apostasJogador1List.remove("(9) : " + (totalApostas9) + " fichas");
-        }
-        if (totalApostas10 > 0) {
-            display.apostasJogador1List.remove("(10) : " + (totalApostas10) + " fichas");
-        }
-        if (totalApostasCome > 0) {
-            display.apostasJogador1List.remove("COME: " + (totalApostasCome) + " fichas");
-        }
-        if (totalApostasDontCome > 0) {
-            display.apostasJogador1List.remove("DONT COME: " + (totalApostasDontCome) + " fichas");
-        }
-        if (totalApostasField > 0) {
-            display.apostasJogador1List.remove("FIELD: " + totalApostasField + " fichas");
-        }
+        int naoFixas = totalApostas4 + totalApostas5 + totalApostas6 + totalApostas8
+            + totalApostas9 + totalApostas10 + totalApostasCome + totalApostasDontCome
+            + totalApostasField;
+
+        removerItemAposta(ROTULO_4, totalApostas4);
+        removerItemAposta(ROTULO_5, totalApostas5);
+        removerItemAposta(ROTULO_6, totalApostas6);
+        removerItemAposta(ROTULO_8, totalApostas8);
+        removerItemAposta(ROTULO_9, totalApostas9);
+        removerItemAposta(ROTULO_10, totalApostas10);
+        removerItemAposta(ROTULO_COME, totalApostasCome);
+        removerItemAposta(ROTULO_DONT_COME, totalApostasDontCome);
+        removerItemAposta(ROTULO_FIELD, totalApostasField);
         totalApostas4 = 0;
         totalApostas5 = 0;
         totalApostas6 = 0;
@@ -194,6 +190,9 @@ public class Mesa {
         totalApostasCome = 0;
         totalApostasDontCome = 0;
         totalApostasField = 0;
+
+        totalApostas = Math.max(0, totalApostas - naoFixas);
+        display.totalApostasJogador1TextField.setText(toStringTotalApostas());
     }
 
     //Clear apostas do Jogador
@@ -272,155 +271,114 @@ public class Mesa {
         display.confirmarApostasButton.setEnabled(true);
     }
 
-    public void descontaSaldo() {
-        if (saldo > 0) {
-            --saldo;        //set o novo valor de saldo
-            ++totalApostas;
-            display.saldotextField.setText(toStringSaldo() + " fichas");    //exibe na tela o saldo atualizado
-            display.totalApostasJogador1TextField.setText(toStringTotalApostas());
-        } else {
+    /**
+     * Desconta uma ficha do saldo para uma nova aposta.
+     *
+     * @return true se a aposta foi aceita, false se o saldo eh insuficiente
+     */
+    public boolean descontaSaldo() {
+        if (saldo <= 0) {
             informarSaldoInsuficiente();
+            return false;
         }
+        --saldo;
+        ++totalApostas;
+        atualizarSaldoNaTela();
+        display.totalApostasJogador1TextField.setText(toStringTotalApostas());
+        return true;
     }
 
     public void informarSaldoInsuficiente() {
-        int resultado = 13;
-        display.notificarResultado(resultado);
+        display.notificarResultado(13);
+    }
+
+    private void atualizarSaldoNaTela() {
+        display.saldotextField.setText(toStringSaldo() + " ficha(s)");
+    }
+
+    private void pagar(int valor, String mensagem) {
+        saldo += valor;
+        atualizarSaldoNaTela();
+        JOptionPane.showMessageDialog(display, mensagem);
+    }
+
+    private void verificarApostaNumero(int numero, int fichas) {
+        if (fichas > 0 && somaDasFacesDados == numero) {
+            pagar(fichas * 2, "JOGADA\n\nGanhou: " + fichas * 2
+                + " fichas \n por ter apostado " + fichas + " ficha(s) no " + numero + ".");
+        }
     }
 
     //logica das apostas
     public void verificarApostasEm4() {
-        if (totalApostas4 > 0 && toStringSomaDasFacesDados().equals(4)) {        //se foi apostado em 4 e a somaDasFacesDados == 4 PAGUE
-                saldo = saldo + totalApostas4 * 2;
-                display.saldotextField.setText(toStringSaldo() + "ficha(s)");
-                JOptionPane.showMessageDialog(display, "JOGADA\n\nGanhou:  " + totalApostas4 * 2 +
-                    " fichas \n por ter apostado " + totalApostas4 + " ficha(s) no 4. ");
-        }
+        verificarApostaNumero(4, totalApostas4);
     }
 
     public void verificarApostasEm5() {
-        if (totalApostas5 > 0 && somaDasFacesDados == 5) {
-                saldo = saldo + totalApostas5 * 2;
-                display.saldotextField.setText(toStringSaldo() + "ficha(s)");
-                JOptionPane.showMessageDialog(display, "JOGADA\nganhou:  "
-                    + totalApostas5 * 2 + " fichas \n por ter apostado " + totalApostas5 + " ficha(s) no 5. ");
-        }
+        verificarApostaNumero(5, totalApostas5);
     }
 
     public void verificarApostasEm6() {
-        if (totalApostas6 > 0 && somaDasFacesDados == 6) {
-                saldo = saldo + totalApostas6 * 2;
-                display.saldotextField.setText(toStringSaldo() + "ficha(s)");
-                JOptionPane.showMessageDialog(display, "JOGADA\nganhou:  "
-                    + totalApostas6 * 2 + " fichas \n por ter apostado " + totalApostas6 + " ficha(s) no 6. ");
-        }
+        verificarApostaNumero(6, totalApostas6);
     }
 
     public void verificarApostasEm8() {
-        if (totalApostas8 > 0 && somaDasFacesDados == 8) {
-                saldo = saldo + totalApostas8 * 2;
-                display.saldotextField.setText(toStringSaldo() + "ficha(s)");
-                JOptionPane.showMessageDialog(display, "JOGADA\nganhou: "
-                    + totalApostas8 * 2 + " fichas \n por ter apostado " + totalApostas8 + " ficha(s) no 8. ");
-        }
+        verificarApostaNumero(8, totalApostas8);
     }
 
     public void verificarApostasEm9() {
-        if (totalApostas9 > 0 && somaDasFacesDados == 9) {
-                saldo = saldo + totalApostas9 * 2;
-                display.saldotextField.setText(toStringSaldo() + "ficha(s)");
-                JOptionPane.showMessageDialog(display, "JOGADA\nganhou:  "
-                    + totalApostas9 * 2 + "fichas \n por ter apostado " + totalApostas9 + " ficha(s) no 9. ");
-        }
+        verificarApostaNumero(9, totalApostas9);
     }
 
     public void verificarApostasEm10() {
-        if (totalApostas10 > 0 && somaDasFacesDados == 10) {        //se foi apostado em 4 e a somaDasFacesDados == 4 PAGUE
-                saldo = saldo + totalApostas10 * 2;
-                display.saldotextField.setText(toStringSaldo() + "ficha(s)");
-                JOptionPane.showMessageDialog(display, "JOGADA\nganhou:   "
-                    + totalApostas10 * 2 + " fichas \n por ter apostado " + totalApostas10 + " ficha(s) no 10. ");
-        }
+        verificarApostaNumero(10, totalApostas10);
     }
 
+    // COME simplificado (aposta de um lance): ganha com 7 ou 11
     public void verificarApostasEmCome() {
-        if (totalApostasCome > 0) {
-            if ((somaDasFacesDados == resultadoRodada || somaDasFacesDados == armazenaSomaDados)
-                && (armazenaSomaDados != 7 || armazenaSomaDados != 11)) {
-                saldo = saldo + totalApostasCome * 2;
-                display.saldotextField.setText(toStringSaldo());
-                JOptionPane.showMessageDialog(display, "     JOGADA\n\nGanhou:   " + totalApostasCome * 2 +
-                    " fichas \n por ter apostado " + totalApostasCome + " ficha(s) no COME. ");
-            }
+        if (totalApostasCome > 0 && (somaDasFacesDados == 7 || somaDasFacesDados == 11)) {
+            pagar(totalApostasCome * 2, "JOGADA\n\nGanhou: " + totalApostasCome * 2
+                + " fichas \n por ter apostado " + totalApostasCome + " ficha(s) no COME.");
         }
     }
 
+    // DONT COME simplificado (aposta de um lance): ganha com 2 ou 3
     public void verificarApostasEmDontCome() {
-        if (totalApostasDontCome > 0) {
-            if ((somaDasFacesDados != armazenaSomaDados && (armazenaSomaDados != 7 || armazenaSomaDados != 11))) {
-                saldo = saldo + totalApostasDontCome * 2;
-                display.saldotextField.setText(toStringSaldo() + "ficha(s)");
-                JOptionPane.showMessageDialog(display, "JOGADA\nganhou:   " + totalApostasDontCome * 2 +
-                    "fichas\n por ter apostado " + totalApostasDontCome + " ficha(s) no DONT COME. ");
-            }
+        if (totalApostasDontCome > 0 && (somaDasFacesDados == 2 || somaDasFacesDados == 3)) {
+            pagar(totalApostasDontCome * 2, "JOGADA\n\nGanhou: " + totalApostasDontCome * 2
+                + " fichas \n por ter apostado " + totalApostasDontCome + " ficha(s) no DONT COME.");
         }
     }
 
     public void verificarApostaEmPassLine() {
-        if (totalApostasPass > 0) {
-            if (somaDasFacesDados == 7 || somaDasFacesDados == 11) {
-                saldo = saldo + totalApostasPass * 2;
-                display.saldotextField.setText(toStringSaldo() + "ficha(s)");
-                JOptionPane.showMessageDialog(display, "JOGADA\n\nGanhou:   " + totalApostasPass * 2 +
-                    " fichas \n por ter apostado " + totalApostasPass + " ficha(s) no PASS LINE");
-                display.apostasJogador1List.removeAll();
-                totalApostas = 0;
-                totalApostasPass = 0;
-                display.totalApostasJogador1TextField.setText(" 0 ficha(s)");
-            }
+        if (totalApostasPass > 0 && resultadoRodada == Regra.VENCEU) {
+            pagar(totalApostasPass * 2, "JOGADA\n\nGanhou: " + totalApostasPass * 2
+                + " fichas \n por ter apostado " + totalApostasPass + " ficha(s) no PASS LINE.");
         }
     }
 
     public void verificarApostaEmDontPassLine() {
-        if (totalApostasDontPass > 0) {
-            if ((somaDasFacesDados == 2 || somaDasFacesDados == 3 || somaDasFacesDados == 12)) {
-                saldo = saldo + totalApostasDontPass * 2;
-                display.saldotextField.setText(toStringSaldo() + "ficha(s)");
-                JOptionPane.showMessageDialog(display, "JOGADA\n\nGanhou:  " + totalApostasDontPass * 2 +
-                    " fichas \n por ter apostado " + totalApostasDontPass + " ficha(s) no DONT PASS LINE. ");
-                display.apostasJogador1List.removeAll();
-                totalApostas = 0;
-                totalApostasDontPass = 0;
-                display.totalApostasJogador1TextField.setText(" 0 ficha(s)");
-            }
+        if (totalApostasDontPass > 0 && resultadoRodada == Regra.PERDEU) {
+            pagar(totalApostasDontPass * 2, "JOGADA\n\nGanhou: " + totalApostasDontPass * 2
+                + " fichas \n por ter apostado " + totalApostasDontPass + " ficha(s) no DONT PASS LINE.");
         }
     }
 
     public void verificarApostaEmField() {
-        if (totalApostasField > 0) {
-
-            if (somaDasFacesDados == 2) {
-                saldo = saldo + totalApostasField * 2;
-                display.saldotextField.setText(toStringSaldo() + "ficha(s)");
-                JOptionPane.showMessageDialog(display, "JOGADA\nganhou o DOBRO do valor apostado: " + totalApostasField * 2 +
-                    " fichas \n por ter apostado " + totalApostasField + " ficha(s) no FIELD (soma das faces = 2). ");
-            }
-
-            if (somaDasFacesDados == 12) {
-                saldo = saldo + totalApostasField * 3;
-                display.saldotextField.setText(toStringSaldo());
-                JOptionPane.showMessageDialog(display, "JOGADA\nganhou: o TRIPO do valor apostado: " + totalApostasField * 3 +
-                    " fichas \n por ter apostado " + totalApostasField + " ficha(s) no FIELD (soma das faces = 12). ");
-            }
-
-            if (somaDasFacesDados == 3 || somaDasFacesDados == 4 || somaDasFacesDados == 9
-                || somaDasFacesDados == 10 || somaDasFacesDados == 11) {
-                saldo = (saldo + totalApostasField);
-                display.saldotextField.setText(toStringSaldo() + "ficha(s)");
-                JOptionPane.showMessageDialog(display, "JOGADA  (teste de sorte)\nO casino devolveu a sua aposta no valor de "
-                    + totalApostasField + " fichas, por ter apostado " + totalApostasField +
-                    " ficha(s) no FIELD (soma das faces = 3 ou 4 ou 9 ou 10 ou 11). ");
-            }
+        if (totalApostasField <= 0) {
+            return;
+        }
+        if (somaDasFacesDados == 2) {
+            pagar(totalApostasField * 2, "JOGADA\n\nGanhou o DOBRO do valor apostado: " + totalApostasField * 2
+                + " fichas \n por ter apostado " + totalApostasField + " ficha(s) no FIELD (soma das faces = 2).");
+        } else if (somaDasFacesDados == 12) {
+            pagar(totalApostasField * 3, "JOGADA\n\nGanhou o TRIPLO do valor apostado: " + totalApostasField * 3
+                + " fichas \n por ter apostado " + totalApostasField + " ficha(s) no FIELD (soma das faces = 12).");
+        } else if (somaDasFacesDados == 3 || somaDasFacesDados == 4 || somaDasFacesDados == 9
+            || somaDasFacesDados == 10 || somaDasFacesDados == 11) {
+            pagar(totalApostasField, "JOGADA (teste de sorte)\nO cassino devolveu a sua aposta no valor de "
+                + totalApostasField + " fichas, por ter apostado " + totalApostasField
+                + " ficha(s) no FIELD (soma das faces = 3, 4, 9, 10 ou 11).");
         }
     }
 
@@ -439,10 +397,10 @@ public class Mesa {
         zerarApostasNaoFixas();
     }
 
+    /** Confere apostas e rodada somente quando o jogador local acabou de lancar os dados. */
     public void conferirTodosResultados() {
-        //verifica rodada e verifica jogada - somente executa quando for LANCAR DADOS
-        lancouDados();
-        if (lancouDados == true) {  //o jogador atual eh o shooter (lancador)
+        if (lancouDados) {
+            lancouDados = false;
             verificarTodasApostas();
             verificarRodada(resultadoRodada);
             desabilitarShooter();
@@ -459,10 +417,6 @@ public class Mesa {
         display.derrotasJogador1TextField.setText("  " + derrotasJogador1);
     }
 
-    public int verificaPointAtual() {
-        return somaDasFacesDados;
-    }
-
     public boolean informarConectado() {
         return conectado;
     }
@@ -477,70 +431,54 @@ public class Mesa {
 
     public void verificarRodada(int valorRodada) {
         int resultado;
-        if (valorRodada > 0) {
+        if (valorRodada == Regra.VENCEU) {
             atualizarVitorias();
-            //UPDATE in  variable
-            saldo = (saldo + totalApostas) + totalApostas;    //(saldo + totalAposta) return saldo started
-            display.saldotextField.setText(toStringSaldo());
             display.atualizacaoStatusVitoria(2);
-            if (somaDasFacesDados == 7 || somaDasFacesDados == 11) {// informa ao jogador como ele ganhou, se por point ou por natural
-                resultado = 10;
-            } else {
-                resultado = 14;
-            }
+            // informa ao jogador como ele ganhou, se por natural (7 ou 11 no come-out) ou por point
+            resultado = (contaJogada == 1) ? 10 : 14;
+            display.notificarResultado(resultado);
             finalizarPartida();
-        } else if (valorRodada < 0) {
+        } else if (valorRodada == Regra.PERDEU) {
             atualizarDerrotas();
             display.atualizacaoStatusVitoria(2);
-            resultado = 11;
+            display.notificarResultado(11);
             finalizarPartida();
         } else {    //POINT
             ++contaJogada;
             display.atualizacaoStatusVitoria(4);
-            resultado = 8;
+            display.notificarResultado(8);
         }
-        display.notificarResultado(resultado);
     }
 
     public void finalizarPartida() {
         partidaEmAndamento = false;
         contaJogada = 1;
-        resultadoRodada = 0; //lost, win or continue
-        faceDado1 = 0;
-        faceDado2 = 0;
+        resultadoRodada = Regra.CONTINUA;
         point = 0;
         display.dado1TextField.setText("");
         display.dado2TextField.setText("");
         display.somaDasFacesTextField.setText("");
         display.pointText.setText("");
-        display.apostasJogador1List.clear();
-        display.apostasJogador2List.clear();
-        display.totalApostasJogador1TextField.setText("");
-        display.totalApostasJogador2TextField.setText("");
         display.atualizacaoStatusPartida(5);
         display.atualizacaoStatusVitoria(6);
         display.notificarResultado(9);
         zerarApostasJogadores();
 
-        if (vitoriasJogador1 > vitoriasJogador2) {
-            jogador1.assumirVencedor();
-        } else {
-            if (vitoriasJogador2 > vitoriasJogador1) {
+        if (jogador1 != null && jogador2 != null) {
+            if (vitoriasJogador1 > vitoriasJogador2) {
+                jogador1.assumirVencedor();
+            } else if (vitoriasJogador2 > vitoriasJogador1) {
                 jogador2.assumirVencedor();
             }
         }
-        if (saldo < 0) {
+        if (saldo <= 0) {
             JOptionPane.showMessageDialog(display, "FIM DO JOGO");
         }
     }
 
     //toStrings
     public String toStringTotalApostas() {
-        return "" + totalApostas;
-    }
-
-    public String toStringArmazenaSomaDados() {
-        return "" + armazenaSomaDados;
+        return " " + totalApostas + " ficha(s)";
     }
 
     public String toStringSaldo() {

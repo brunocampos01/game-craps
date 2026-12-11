@@ -1,7 +1,6 @@
-package  dominiodoproblema;
+package dominiodoproblema;
 
 public class Jogador {
-    //global
     protected String nome;
     protected int saldo = 100;
     protected boolean ehShooter;

@@ -1,10 +1,8 @@
-package  dominiodoproblema;
+package dominiodoproblema;
 
 import rede.AtorNetGames;
-import java.awt.*;
 
 public class AtorJogador {
-    //global
     AtorNetGames rede;
     protected Mesa mesa;
     protected DisplayMesa display;
@@ -13,7 +11,6 @@ public class AtorJogador {
     protected String adversario;
 
     public AtorJogador(DisplayMesa displ, Mesa table, DisplayDados painel) {
-        super();
         rede = new AtorNetGames(this);
         display = displ;
         mesa = table;
@@ -26,79 +23,55 @@ public class AtorJogador {
 
     public String obterDadosConexao() {
         idUsuario = display.obterIdJogador();
-        String servidor = display.obterIdServidor();
-        return servidor;
+        return display.obterIdServidor();
     }
 
     public int conectar() {
-        boolean conectado = mesa.informarConectado();
-
-        if (!conectado) {
-            String dadosConexao = this.obterDadosConexao();
-            boolean exito = rede.conectar(dadosConexao, idUsuario);
-
-            if (exito) {
-                mesa.estabelecerConectado(true);
-                return 0;
-            } else {
-                return 2;   //2 - Tentativa de conexao falhou
-            }
-        } else {
-            return 1;      //1 - tentativa de conexão com conexão previamente estabelecida
+        if (mesa.informarConectado()) {
+            return 1;      //1 - tentativa de conexao com conexao previamente estabelecida
         }
+
+        String servidor = this.obterDadosConexao();
+        if (isBlank(idUsuario) || isBlank(servidor)) {
+            return 2;      //2 - tentativa de conexao falhou (dialogo cancelado ou vazio)
+        }
+
+        if (rede.conectar(servidor.trim(), idUsuario.trim())) {
+            idUsuario = idUsuario.trim();
+            mesa.estabelecerConectado(true);
+            return 0;
+        }
+        return 2;
+    }
+
+    private static boolean isBlank(String valor) {
+        return valor == null || valor.trim().isEmpty();
     }
 
     public int desconectar() {
-        boolean conectado = mesa.informarConectado();
-
-        if (conectado) {
-            boolean exito = rede.desconectar();
-
-            if (exito) {
-                mesa.estabelecerConectado(false);
-                return 3;   //3 - desconexao com exito
-            } else {
-                return 5;
-            }
-        } else {
+        if (!mesa.informarConectado()) {
             return 4;
         }
+
+        if (rede.desconectar()) {
+            mesa.estabelecerConectado(false);
+            return 3;   //3 - desconexao com exito
+        }
+        return 5;
     }
 
     public int iniciarPartida() {
-        boolean conectado = false;
-        int resultadoInicio = 7;
-        boolean emAndamento = mesa.informarEmAndamento();
-
-        if (!emAndamento) {
-            conectado = mesa.informarConectado();
-
-            if ((!emAndamento && conectado)) {
-                rede.iniciarPartida();
-                return resultadoInicio = 6;
-            }
+        if (!mesa.informarEmAndamento() && mesa.informarConectado() && rede.iniciarPartida()) {
+            return 6;
         }
-        return resultadoInicio;
-    }
-
-    public boolean avaliarInterrupcao() {
-        return true;
-    }
-
-    public int notificarExitoIniciacao() {
-        return 6;
-    }
-
-    public int notificarFalhainiciacao() {
         return 7;
     }
 
     public void tratarIniciarPartida(Integer posicao) {
         mesa.esvaziar();
         mesa.criarJogador(idUsuario);
-        String idJogador = rede.informarNomeAdversario(idUsuario);
-        adversario = idJogador;
-        mesa.criarJogador(idJogador);
+        adversario = rede.informarNomeAdversario(idUsuario);
+        mesa.criarJogador(adversario);
         mesa.habilitar(posicao);
         exibirEstadoInicial();
     }
@@ -112,60 +85,24 @@ public class AtorJogador {
         display.atualizacaoStatusPartida(3);
     }
 
-    // Methods with numerous parameters are a challenge to maintain, especially if most of them share the same datatype. 
-    // These situations usually denote the need for new objects to wrap the numerous parameters. 
-    public void enviarJogada(
-                            int dado1,
-                            int dado2,
-                            int somaDados,
-                            int vitoriasJogador1,
-                            int vitoriasJogador2,
-                            int derrotasJogador1,
-                            int derrotasJogador2,
-                            int totalApostasJogador1,
-                            int totalApostasJogador2,
-                            int point,
-                            List apostasJogador1,
-                            List apostasJogador2,
-                            int contaJogada,
-                            int resultadoRodada) {
-
-                            Lance lance = mesa.informarJogada(
-                                                            dado1,
-                                                            dado2,
-                                                            somaDados,
-                                                            mesa.vitoriasJogador1,
-                                                            mesa.vitoriasJogador2,
-                                                            mesa.derrotasJogador1,
-                                                            mesa.derrotasJogador2,
-                                                            totalApostasJogador1,
-                                                            totalApostasJogador2,
-                                                            point,
-                                                            apostasJogador1,
-                                                            apostasJogador2,
-                                                            mesa.contaJogada,
-                                                            mesa.resultadoRodada);
-
+    /**
+     * Envia o estado atual da mesa ao adversario. Quando o jogador acabou de lancar os dados,
+     * as apostas e a rodada sao conferidas antes do envio.
+     */
+    public void enviarJogada() {
+        // O lance eh montado depois da conferencia: se a rodada terminou, o adversario recebe
+        // a mesa ja reiniciada (point 0, jogada 1), mas ainda com os dados do ultimo lance.
         mesa.conferirTodosResultados();
+
+        Lance lance = mesa.informarJogada(
+            display.apostasJogador1List.getItems(),
+            display.apostasJogador2List.getItems());
         rede.enviarJogada(lance);
     }
 
     public void receberJogada(Lance jogada) {
-        mesa.receberJogada(
-                        jogada.informarDado1(),
-                        jogada.informarDado2(),
-                        jogada.informarSomaDados(),
-                        jogada.informarTotalApostasJogador1(),
-                        jogada.informarTotalApostasJogador2(),
-                        jogada.informarPoint(),
-                        jogada.informarApostasJogador1(),
-                        jogada.informarApostasJogador2(),
-                        jogada.contaJogada(),
-                        jogada.resultadoRodada());
+        mesa.receberJogada(jogada);
 
-        // verifica rodada e verifica jogada
-        // somente executa quando lancouDados == true(o adversario lançou os dados)
-        mesa.conferirTodosResultados();
         mesa.habilitarShooter();
         mesa.habilitarBotoes();
 
@@ -175,9 +112,9 @@ public class AtorJogador {
             display.atualizacaoStatusPartida(1);
         }
 
-        if (mesa.resultadoRodada == 0) {//point
+        if (jogada.resultadoRodada() == Regra.CONTINUA) {
             mesa.atualizarApostasDoAdversario();
-            display.pointText.setText("" + mesa.toStringPoint());
+            display.pointText.setText(mesa.toStringPoint());
         }
     }
 }

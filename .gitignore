@@ -1,13 +1,7 @@
-# Log file
+# Logs
 *.log
 
-# BlueJ files
-*.ctxt
-
-# Mobile Tools for Java (J2ME)
-.mtj.tmp/
-
-# Package Files #
+# Package files
 *.jar
 *.war
 *.nar
@@ -16,42 +10,32 @@
 *.tar.gz
 *.rar
 
-# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
+# JVM crash logs
 hs_err_pid*
 
-# Java
+# Java / Maven / Gradle build output
 *.class
-*.jar
-*.war
-*.ear
+target/
+out/
+build/
+bin/
+.gradle/
+!gradle-wrapper.jar
 
-# Eclipse
+# BlueJ / J2ME
+*.ctxt
+.mtj.tmp/
+
+# IDEs and editors
 .project
 .classpath
-.settings
-
-# Idea
-.idea
+.settings/
+.idea/
 *.iml
 *.iws
 *.ipr
+.vscode/
 
 # OS
 Thumbs.db
 .DS_Store
-
-# Gradle
-.gradle
-!gradle-wrapper.jar
-
-# Maven
-target
-
-# Build
-out
-build
-bin/*
-
-# IDEs and editors
-.vscode/*
-.idea/*

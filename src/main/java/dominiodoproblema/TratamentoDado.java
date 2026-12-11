@@ -1,4 +1,4 @@
-package  dominiodoproblema;
+package dominiodoproblema;
 
 import java.awt.Graphics;
 import java.awt.Color;
@@ -6,7 +6,6 @@ import java.awt.Color;
 import org.apache.log4j.Logger;
 
 public class TratamentoDado extends Dado {
-    //global
     private static final double DESACELERACAO = 0.97,
         speedFactor = 0.07,
         speedLimit = 1.5;
@@ -114,16 +113,9 @@ public class TratamentoDado extends Dado {
     private void drawStopped(Graphics g) {
         int x = xCenter - dadoTamanho / 2;
         int y = yCenter - dadoTamanho / 2;
-        long tempo = 5;
         g.setColor(Color.RED);
         g.fillRoundRect(x, y, dadoTamanho, dadoTamanho, dadoTamanho / 4, dadoTamanho / 4);
         desenhaPontos(g, x, y, getNumDots());
-
-        try {
-            Thread.sleep(tempo);
-        } catch (InterruptedException ex) {
-            logger.error("Error: " + TratamentoDado.class.getName());
-        }
     }
 
     //desenha o numero de pontos dos dados
@@ -174,9 +166,8 @@ public class TratamentoDado extends Dado {
                 g.fillOval(x3, y3, dotSize, dotSize);
                 break;
             default:
-                logger.error("Error: " +numFace);
+                logger.error("Face de dado invalida: " + numFace);
                 break;
         }
     }
 }
-

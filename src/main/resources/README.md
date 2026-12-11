@@ -2,6 +2,6 @@
 
 2. criar o documento jogoMultiPlayer.properties
 
-3. executar o netGamesFileOffline.jar com duplo click, neste diretorio.
+3. executar o netGamesFileOffline.jar com duplo click, neste diretório.
 
-4. executar o servidor.jar, neste mesmo diretorio, com o comando, `java-jar servidor.jar`
+4. executar o servidor.jar, neste mesmo diretorio, com o comando, `java -jar servidor.jar`
